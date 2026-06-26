@@ -15,6 +15,9 @@ dev = [
     "pandas>=2.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["game2048*", "agents*", "training*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
