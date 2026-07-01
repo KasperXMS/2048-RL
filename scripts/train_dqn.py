@@ -32,6 +32,8 @@ def main() -> None:
     parser.add_argument("--buffer-capacity", type=int, default=None)
     parser.add_argument("--learning-starts", type=int, default=None)
     parser.add_argument("--target-update-interval", type=int, default=None)
+    parser.add_argument("--num-envs", type=int, default=None,
+                        help="Number of parallel envs for data collection (default: 1)")
 
     # Exploration
     parser.add_argument("--epsilon-start", type=float, default=None)
@@ -72,6 +74,7 @@ def main() -> None:
         "buffer_capacity": "buffer_capacity",
         "learning_starts": "learning_starts",
         "target_update_interval": "target_update_interval",
+        "num_envs": "num_envs",
         "epsilon_start": "epsilon_start",
         "epsilon_end": "epsilon_end",
         "epsilon_decay_steps": "epsilon_decay_steps",

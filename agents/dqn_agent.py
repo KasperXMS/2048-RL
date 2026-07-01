@@ -105,6 +105,52 @@ class DQNAgent(TrainableAgent):
         return action
 
     # ------------------------------------------------------------------
+    # Batched action selection (for VecEnv)
+    # ------------------------------------------------------------------
+
+    def select_actions(
+        self,
+        batch_obs: np.ndarray,
+        batch_infos: list[dict],
+        training: bool = False,
+    ) -> list[int]:
+        """Select one action per observation in a batch (one forward pass).
+
+        ``batch_obs`` has shape ``(num_envs, *obs_shape)``.
+        ``batch_infos[i]`` may contain ``"valid_actions"``.
+        """
+        num_envs = batch_obs.shape[0]
+        epsilon = self.get_epsilon() if training else 0.0
+
+        # Single forward pass for all envs — flatten all trailing dims
+        with torch.no_grad():
+            x = torch.as_tensor(batch_obs, dtype=torch.float32, device=self.device)
+            x = x.view(num_envs, -1)
+            q_values = self.q_net(x)  # (num_envs, num_actions)
+
+        actions: list[int] = []
+        for i in range(num_envs):
+            valid_actions = None
+            if self.use_action_mask and batch_infos[i] is not None:
+                valid_actions = batch_infos[i].get("valid_actions", None)
+            if valid_actions is None or len(valid_actions) == 0:
+                valid_actions = list(range(self.num_actions))
+
+            if training and self.rng.random() < epsilon:
+                actions.append(int(self.rng.choice(valid_actions)))
+                continue
+
+            q_i = q_values[i]
+            if self.use_action_mask:
+                masked_q = torch.full_like(q_i, -1e9)
+                masked_q[valid_actions] = q_i[valid_actions]
+                actions.append(int(torch.argmax(masked_q).item()))
+            else:
+                actions.append(int(torch.argmax(q_i).item()))
+
+        return actions
+
+    # ------------------------------------------------------------------
     # Training step
     # ------------------------------------------------------------------
 
